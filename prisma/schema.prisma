@@ -1,0 +1,156 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql" 
+  url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  STUDENT
+  INSTRUCTOR
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  REJECTED
+}
+
+enum EnrollmentStatus {
+  ENROLLED
+  COMPLETED
+  FAILED
+}
+
+enum SubmissionStatus {
+  PENDING
+  PASSED
+  FAILED
+}
+
+enum QuizType {
+  MULTIPLE_CHOICE
+  MULTIPLE_ANSWER
+  TRUE_FALSE
+  ESSAY
+}
+
+enum AttemptStatus {
+  PENDING
+  PASSED
+  FAILED
+}
+
+model User {
+  id           String         @id @default(uuid())
+  name         String
+  email        String         @unique
+  password     String
+  role         Role           @default(STUDENT)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  enrollments  Enrollment[]
+  orders       Order[]
+  submissions  Submission[]
+  quizAttempts QuizAttempt[]
+  certificates Certificate[]
+}
+
+model Class {
+  id           String         @id @default(uuid())
+  title        String
+  description  String
+  price        Int
+  schedule     DateTime
+  gmeetLink    String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  enrollments  Enrollment[]
+  orders       Order[]
+  quizzes      Quiz[]
+  submissions  Submission[]
+  certificates Certificate[]
+}
+
+model Order {
+  id        String      @id @default(uuid())
+  userId    String
+  classId   String
+  status    OrderStatus @default(PENDING_PAYMENT)
+  proofUrl  String?
+  createdAt DateTime    @default(now())
+
+  user   User  @relation(fields: [userId], references: [id])
+  class  Class @relation(fields: [classId], references: [id])
+}
+
+model Enrollment {
+  id        String            @id @default(uuid())
+  userId    String
+  classId   String
+  status    EnrollmentStatus  @default(ENROLLED)
+  progress  Int               @default(0)
+
+  user   User  @relation(fields: [userId], references: [id])
+  class  Class @relation(fields: [classId], references: [id])
+}
+
+model Submission {
+  id        String            @id @default(uuid())
+  userId    String
+  classId   String
+  fileUrl   String
+  status    SubmissionStatus  @default(PENDING)
+  comment   String?         
+  gradedBy  String?           
+  createdAt DateTime          @default(now())
+
+  user   User  @relation(fields: [userId], references: [id])
+  class  Class @relation(fields: [classId], references: [id])
+}
+
+model Quiz {
+  id            String   @id @default(uuid())
+  classId       String
+  title         String
+  type          QuizType
+  question      String
+  options       Json?      
+  correctAnswer Json?      
+  createdAt     DateTime   @default(now())
+
+  class    Class        @relation(fields: [classId], references: [id])
+  attempts QuizAttempt[]
+}
+
+model QuizAttempt {
+  id        String        @id @default(uuid())
+  quizId    String
+  userId    String
+  answer    Json
+  score     Int
+  status    AttemptStatus @default(PENDING)
+  comment   String?       
+  gradedBy  String?       
+  createdAt DateTime      @default(now())
+
+  quiz Quiz @relation(fields: [quizId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+}
+
+model Certificate {
+  id        String   @id @default(uuid())
+  userId    String
+  classId   String
+  issuedAt  DateTime @default(now())
+  fileUrl   String
+
+  user  User  @relation(fields: [userId], references: [id])
+  class Class @relation(fields: [classId], references: [id])
+}
